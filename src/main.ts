@@ -7,6 +7,7 @@ import Redis from 'ioredis';
 import { REDIS_CLIENT } from './infrastructure/services/redis/redis.constant';
 import { createSessionMiddleware } from './common/middlewares/session.middleware';
 import { ConfigService } from '@nestjs/config';
+import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -21,6 +22,7 @@ async function bootstrap() {
   app.use(passport.initialize());
   app.use(passport.session());
 
+  app.useGlobalInterceptors(new ResponseInterceptor());
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new ErrorExceptionFilter());
   app.enableCors({ origin: process.env.FRONTEND_URL, Credential: true })

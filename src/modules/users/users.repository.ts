@@ -8,7 +8,7 @@ export interface IUserRepository {
     findByEmail(email: string): Promise<User>;
     findAll(page: number, limit: number): Promise<{data: UserType[], page:  number, limit: number, total: number }>;
     remove(id: string): Promise<{ message: string }>;
-    // changePassword(userId: string, data: { current: string , new: string }): Promise<{ message: string }>
+    changePassword(data: { previous: string , new: string }, current: User): Promise<{ message: string }>
 }
 
 export const IUSER_REPO = Symbol('IUSER_REPO');

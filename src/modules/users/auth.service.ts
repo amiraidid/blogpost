@@ -10,6 +10,8 @@ import { UnauthorisedError } from "../../common/errors/UnauthorisedError";
 import { Role } from "./role.enum";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { ChangePasswordDto } from "./dto/password-change.dto";
+import { User } from "./user.entity";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
 
 @Injectable()
 export class AuthService {
@@ -23,22 +25,23 @@ export class AuthService {
 
         return this.userService.create({
             ...dto,
+            email: dto.email.toLowerCase(),
             password: hashedPassword
         });
     }
 
     async signIn(dto: UserLoginDto) {
-        const user = await this.verifyUser(dto.email, dto.password);
-        const { password, ...safeUser } = user;
+        const user = await this.verifyUser(dto.email.toLowerCase(), dto.password);
+        const {  password, ...safeUser } = user;
         return safeUser;
     }
 
-    async signOut() { 
-        
+    async signOut() {
+
     }
 
     async verifyUser(email: string, password: string) {
-        const userExist = await this.userService.findByEmail(email);
+        const userExist = await this.userService.findByEmail(email.toLowerCase());
         if (!userExist) {
             throw new NotFoundError('user not found')
         }
@@ -49,23 +52,5 @@ export class AuthService {
         }
 
         return userExist;
-    }
-
-    async change(userId: string, data: ChangePasswordDto) {
-        const user = await this.userService.findOne(userId);
-        if (!user || !user.id) {
-            throw new NotFoundError(`user with this ${userId} is not found`)
-        }
-
-        const verifyPassword = await bcrypt.compare(data.current, user.password);
-        if (!verifyPassword) {
-            throw new BadRequestError('invalid creditials')
-        }
-
-        const hash = await bcrypt.hash(data.new, 10);
-        return this.userService.update(user.id, {
-            ...user,
-            password: hash
-        })
     }
 }

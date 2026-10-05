@@ -19,6 +19,8 @@ export class UserRepositoryDatabase implements IUserRepository {
             throw new BadRequestError(`user with this ${user.email} already exist`)
         }
 
+        
+
         const newUser =  this.prisma.user.create({
             data: {
                 ...user
@@ -66,14 +68,19 @@ export class UserRepositoryDatabase implements IUserRepository {
             throw new NotFoundError('user not found')
         }
 
-        return user as unknown as User;
+        return user as User
     }
     
     async findAll(page: number, limit: number): Promise<{ data: UserType[]; page: number; limit: number; total: number; }> {
+        if(page < 1) throw new BadRequestError('');
+
+        const p = page < 1 ? 1 : page;
+        const l = limit < 1 ? 10 : limit;
         const [data, total] = await this.prisma.$transaction([
             this.prisma.user.findMany({
-                skip: page - 1,
-                take: page,
+                skip: (p - 1) * limit,
+                take: limit,
+                orderBy: { createdAt: 'desc' }
             }),
             this.prisma.user.count()
         ]);
@@ -82,8 +89,8 @@ export class UserRepositoryDatabase implements IUserRepository {
             data: data.map(user => {
                 return user as UserType
             }),
-            page, 
-            limit,
+            page: p, 
+            limit: l,
             total,
         }
     }
@@ -96,5 +103,25 @@ export class UserRepositoryDatabase implements IUserRepository {
         return { message: `successfully remove user with this ${id}` }
     }
 
+    async changePassword(data: { previous: string; new: string; }, current: User): Promise<{ message: string; }> {
+        const user = await this.prisma.user.findUnique({ where: { id: current.id }});
+        if (!user) {
+            throw new NotFoundError('user not found')
+        }
+
+        const update = await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+                ...user,
+                password: data.new
+            }
+        });
+
+        if (!update) {
+            throw new BadRequestError('failed to change your password')
+        }
+
+        return { message: 'you successfully changed your password'}
+    }
 
 }

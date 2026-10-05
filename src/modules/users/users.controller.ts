@@ -11,13 +11,17 @@ import { currentUser } from '../../common/decorators/current-user.decorator';
 import { User } from './user.entity';
 import type { Request } from 'express';
 import { BadRequestError } from '../../common/errors/BadRequestError';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Role } from './role.enum';
 
 @Controller('users')
+
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,
     private readonly authService: AuthService
-  ) {}
+  ) { }
 
   @Post('auth/create')
   create(@Body() dto: CreateUserDto) {
@@ -31,18 +35,20 @@ export class UsersController {
     return this.authService.signIn(dto)
   }
 
-  @Get()
-  @UseGuards(AuthenticatedGuard)
-  findAll(
-    @Query('page', ParseIntPipe) page: number, 
-    @Query('limit', ParseIntPipe) limit: number) {
-    return this.usersService.findAll(page, limit);
-  }
-
   @Patch('change-password')
   @UseGuards(AuthenticatedGuard)
-  async change(@Body() dto: ChangePasswordDto, @currentUser() user: User) {
-    return this.authService.change(user.id!, dto);
+  async change(@Body() dto: ChangePasswordDto, @currentUser() current: User, @Req() request: Request) {
+    await this.usersService.change(dto, current);
+    await new Promise<void>((resolve, reject) => {
+      request.logOut((err) => {
+        if (err) {
+          reject(err);
+          return;
+        }
+        resolve();
+      });
+    });
+    return { message: "Successfully changed Password, Please Make a login again" }
   }
 
   @Post('auth/logout')
@@ -51,6 +57,7 @@ export class UsersController {
     if (!request.isAuthenticated()) {
       throw new BadRequestError('first make login');
     }
+console.log(request.session);
 
     await new Promise<void>((resolve, reject) => {
       request.logOut((err) => {
@@ -65,23 +72,30 @@ export class UsersController {
     return { message: 'logged out' };
   }
 
-
-
   @Get(':id')
   @UseGuards(AuthenticatedGuard)
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(id);
+  findOne(@Param('id') id: string, @currentUser() current: User) {
+    return this.usersService.findOne(id, current);
+  }
+
+  @Get()
+  @UseGuards(AuthenticatedGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  findAll(
+    @Query('page', ParseIntPipe) page: number,
+    @Query('limit', ParseIntPipe) limit: number) {
+    return this.usersService.findAll(page, limit);
   }
 
   @Patch(':id')
   @UseGuards(AuthenticatedGuard)
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(id, updateUserDto);
+  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto, @currentUser() current: User) {
+    return this.usersService.update(id, updateUserDto, current);
   }
 
   @Delete(':id')
   @UseGuards(AuthenticatedGuard)
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(id);
+  remove(@Param('id') id: string, @currentUser() current: User) {
+    return this.usersService.remove(id, current);
   }
 }

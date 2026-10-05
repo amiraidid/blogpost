@@ -8,6 +8,7 @@ export class User {
   public readonly email: string;
   public readonly password: string;
   public readonly role: Role;
+  public readonly sessionVersion?: number;
   public readonly createdAt?: Date;
   public readonly updatedAt?: Date;
 

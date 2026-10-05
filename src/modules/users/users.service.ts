@@ -3,11 +3,16 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { IUSER_REPO } from './users.repository';
 import type { IUserRepository } from './users.repository';
-import { User } from './user.entity';
 import { NotFoundError } from '../../common/errors/NotFoundError';
 import { BadRequestError } from '../../common/errors/BadRequestError';
+import { Role } from './role.enum';
+import { ForbiddenError } from '../../common/errors/ForbiddenError';
+import { ChangePasswordDto } from './dto/password-change.dto';
+import * as bcrypt from 'bcrypt'
+import { UserType } from './users.type';
+import { User } from './user.entity';
 
-export type UserInput = Omit<User, 'id' | 'role' | 'created' | 'updated'>;
+export type UserInput = Omit<UserType, 'id' | 'password' | 'role'>;
 
 @Injectable()
 export class UsersService {
@@ -35,47 +40,87 @@ export class UsersService {
     return this.userRepo.findAll(page, limit)
   }
 
-  async findOne(id: string) {
+  async findOne(id: string, current?: UserType) {
     const user = await this.userRepo.findOne(id);
 
     if (!user || !user.id) {
       throw new NotFoundError('user not found')
     }
 
+    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
+      throw new ForbiddenError('Forbidden to Acess')
+    }
+
     return user;
   }
 
-  async findByEmail(email: string) {
-    return  this.userRepo.findByEmail(email);
+  async findByEmail(email: string, current?: UserType) {
+    const user = await this.userRepo.findByEmail(email);
+    if (!user) {
+      throw new NotFoundError('user not found')
+    }
+
+   if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
+      throw new ForbiddenError('Forbidden to Acess')
+    }
+
+    return user
   }
 
-  async update(id: string, dto: UpdateUserDto) {
-    const user = await this.findOne(id);
+  async update(id: string, dto: UpdateUserDto, current: UserType) {
+    const user = await this.findOne(id, current);
     if (!user || !user.id) {
       throw new NotFoundError(`Not Found a user with that ID ${id} `)
     }
 
-    const data: UserInput = {
+    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
+      throw new ForbiddenError('Forbidden to Acess')
+    }
+
+    const data: UserType = {
       ...user,
       firstName: dto.firstName || user.firstName,
       lastName: dto.lastName || user.lastName,
       email: dto.email || user.email,
-      username: dto.username || user.username,
+      username: user.username,
     }
 
     if (!data) {
       throw new BadRequestError('Failed to update this user')
     }
 
-    return this.userRepo.update(user.id, data as User)
+    return this.userRepo.update(user.id, data as any)
   }
 
-  async remove(id: string) {
-    const user = await this.findOne(id);
+  async remove(id: string, current: UserType) {
+    const user = await this.findOne(id, current);
     if (!user || !user.id) {
       throw new NotFoundError(`Not Found a user with that ID ${id} `)
     }
 
+    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
+      throw new ForbiddenError('Forbidden to Acess')
+    }
+
     return this.userRepo.remove(user.id);
+  }
+
+  async change(dto: ChangePasswordDto, current: UserType) {
+    const user = await this.findOne(current.id!);
+    if (!user || !user.id) {
+      throw new NotFoundError(`user with this ${current.id!} is not found`)
+    }
+
+    const verifyPassword = await bcrypt.compare(dto.previous, user.password);
+    if (!verifyPassword) {
+      throw new BadRequestError('invalid creditials')
+    }
+
+    const hash = await bcrypt.hash(dto.new, 10);
+    const data = {
+      previous: user.password,
+      new: hash
+    }
+    return await this.userRepo.changePassword(data, current as User)
   }
 }

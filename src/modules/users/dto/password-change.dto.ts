@@ -4,7 +4,7 @@ export class ChangePasswordDto {
     @IsString()
     @IsStrongPassword()
     @IsNotEmpty()
-    current: string;
+    previous: string;
 
     @IsString()
     @IsStrongPassword()

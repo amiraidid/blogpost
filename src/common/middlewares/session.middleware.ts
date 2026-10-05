@@ -11,7 +11,7 @@ export function createSessionMiddleware(redisClient: Redis, configService: Confi
         saveUninitialized: false,
         cookie: {
             httpOnly: true,
-            maxAge: 1000 * 60 * 60 * 24,
+            maxAge: 1000 * 60 * 60,
             secure: configService.getOrThrow<string>('app.node') == 'production',
             sameSite: 'lax',
 

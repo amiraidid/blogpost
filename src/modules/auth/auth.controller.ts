@@ -5,6 +5,7 @@ import { UserLoginDto } from "./dto/user-login.dto";
 import { CreateUserDto } from "./dto/create-user.dto";
 import type { Request } from "express";
 import { BadRequestError } from "../../common/errors/BadRequestError";
+import { UserMapper } from "../users/users.mapper";
 
 @Controller('auth')
 export class AuthController {
@@ -12,8 +13,9 @@ export class AuthController {
 
     @Post('create')
     @HttpCode(201)
-    create(@Body() dto: CreateUserDto) {
-        return this.authService.signUp(dto);
+    async create(@Body() dto: CreateUserDto) {
+        const res = await this.authService.signUp(dto);
+        return UserMapper.toResponse(res)
     }
 
     @Post('login')

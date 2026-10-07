@@ -47,9 +47,13 @@ export class UsersService {
       throw new NotFoundError('user not found')
     }
 
-    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
-      throw new ForbiddenError('Forbidden to Acess')
+    if (current) {
+      const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+      if (!hasPermission) {
+        throw new ForbiddenError('Access denied')
+      }
     }
+
 
     return user;
   }
@@ -60,8 +64,11 @@ export class UsersService {
       throw new NotFoundError('user not found')
     }
 
-    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
-      throw new ForbiddenError('Forbidden to Acess')
+    if (current) {
+      const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+      if (!hasPermission) {
+        throw new ForbiddenError('Access denied')
+      }
     }
 
     return user
@@ -73,8 +80,11 @@ export class UsersService {
       throw new NotFoundError(`Not Found a user with that ID ${id} `)
     }
 
-    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
-      throw new ForbiddenError('Forbidden to Acess')
+    if (current) {
+      const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+      if (!hasPermission) {
+        throw new ForbiddenError('Access denied')
+      }
     }
 
     const data: UserType = {
@@ -98,8 +108,11 @@ export class UsersService {
       throw new NotFoundError(`Not Found a user with that ID ${id} `)
     }
 
-    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
-      throw new ForbiddenError('Forbidden to Acess')
+    if (current) {
+      const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+      if (!hasPermission) {
+        throw new ForbiddenError('Access denied')
+      }
     }
 
     return this.userRepo.remove(user.id);

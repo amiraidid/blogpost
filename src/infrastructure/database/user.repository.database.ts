@@ -69,7 +69,7 @@ export class UserRepositoryDatabase implements IUserRepository {
         return user as User
     }
 
-    async findAll(page: number, limit: number): Promise<{ data: UserType[]; page: number; limit: number; total: number; }> {
+    async findAll(page: number, limit: number): Promise<{ data: User[]; page: number; limit: number; total: number; }> {
         if (page < 1) throw new BadRequestError('');
 
         const p = page < 1 ? 1 : page;
@@ -85,7 +85,7 @@ export class UserRepositoryDatabase implements IUserRepository {
 
         return {
             data: data.map(user => {
-                return user as UserType
+                return user as User
             }),
             page: p,
             limit: l,

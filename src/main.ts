@@ -1,4 +1,4 @@
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, Reflector } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import { ErrorExceptionFilter } from './common/filters/error.filter';
@@ -21,8 +21,8 @@ async function bootstrap() {
   app.use(createSessionMiddleware(redisClient, configService))
   app.use(passport.initialize());
   app.use(passport.session());
-
-  app.useGlobalInterceptors(new ResponseInterceptor());
+  
+  app.useGlobalInterceptors(new ResponseInterceptor(app.get(Reflector)));
   app.setGlobalPrefix('api/v1');
   app.useGlobalFilters(new ErrorExceptionFilter());
   app.enableCors({ origin: process.env.FRONTEND_URL, Credential: true })

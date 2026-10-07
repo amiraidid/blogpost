@@ -9,6 +9,8 @@ import type { Request } from 'express';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from './role.enum';
+import { UserMapper } from './users.mapper';
+import { skipInterceptor } from '../../common/decorators/skip-interceptor-decorator';
 
 @Controller('users')
 export class UsersController {
@@ -35,23 +37,34 @@ export class UsersController {
 
   @Get(':id')
   @UseGuards(AuthenticatedGuard)
-  findOne(@Param('id') id: string, @currentUser() current: User) {
-    return this.usersService.findOne(id, current);
+  async findOne(@Param('id') id: string, @currentUser() current: User) {
+    const res =  await this.usersService.findOne(id, current);
+    return UserMapper.toResponse(res);
   }
 
   @Get()
   @UseGuards(AuthenticatedGuard, RolesGuard)
   @Roles(Role.ADMIN)
-  findAll(
-    @Query('page', ParseIntPipe) page: number,
-    @Query('limit', ParseIntPipe) limit: number) {
-    return this.usersService.findAll(page, limit);
+  @skipInterceptor()
+  async findAll(
+    @Query('page', ParseIntPipe) pg: number,
+    @Query('limit', ParseIntPipe) lt: number) {
+    const result = await this.usersService.findAll(pg, lt);
+
+    const { data, page, limit, total } = result;
+    return {
+      users: UserMapper.toResponseArry(data),
+      page,
+      limit,
+      total,
+    };
   }
 
   @Patch(':id')
   @UseGuards(AuthenticatedGuard)
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto, @currentUser() current: User) {
-    return this.usersService.update(id, updateUserDto, current);
+  async update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto, @currentUser() current: User) {
+    const res = await this.usersService.update(id, updateUserDto, current);
+    return UserMapper.toResponse(res);
   }
 
   @Delete(':id')

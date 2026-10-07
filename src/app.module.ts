@@ -10,6 +10,7 @@ import redisConfig from './config/redis.config';
 import sessionConfig from './config/session.config';
 import { RedisModule } from './infrastructure/services/redis/redis.module';
 import appConfig from './config/app.config';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -22,8 +23,8 @@ import appConfig from './config/app.config';
     JwtModule.register({
       global: true
     }),
-    
     PrismaModule,
+    AuthModule,
     UsersModule,
     PostsModule,
     RedisModule,

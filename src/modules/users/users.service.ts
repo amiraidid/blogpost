@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { CreateUserDto } from './dto/create-user.dto';
+import { CreateUserDto } from '../auth/dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { IUSER_REPO } from './users.repository';
 import type { IUserRepository } from './users.repository';
@@ -60,7 +60,7 @@ export class UsersService {
       throw new NotFoundError('user not found')
     }
 
-   if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
+    if (current && current.id !== user.id || current && current.role !== Role.ADMIN) {
       throw new ForbiddenError('Forbidden to Acess')
     }
 

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
-import { AuthService } from "../../modules/users/auth.service";
+import { AuthService } from "../../modules/auth/auth.service";
 import { UnauthorisedError } from "../errors/UnauthorisedError";
 import { Strategy } from "passport-local";
 

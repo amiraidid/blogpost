@@ -1,17 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { UsersService } from "./users.service";
-import { ConfigService } from "@nestjs/config";
-import { JwtService } from "@nestjs/jwt";
+import { UsersService } from "../users/users.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import * as bcrypt from 'bcrypt'
 import { UserLoginDto } from "./dto/user-login.dto";
 import { NotFoundError } from "../../common/errors/NotFoundError";
 import { UnauthorisedError } from "../../common/errors/UnauthorisedError";
-import { Role } from "./role.enum";
-import { BadRequestError } from "../../common/errors/BadRequestError";
-import { ChangePasswordDto } from "./dto/password-change.dto";
-import { User } from "./user.entity";
-import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { Role } from "../users/role.enum";
 
 @Injectable()
 export class AuthService {
@@ -25,23 +19,18 @@ export class AuthService {
 
         return this.userService.create({
             ...dto,
-            email: dto.email.toLowerCase(),
             password: hashedPassword
         });
     }
 
     async signIn(dto: UserLoginDto) {
-        const user = await this.verifyUser(dto.email.toLowerCase(), dto.password);
+        const user = await this.verifyUser(dto.email, dto.password);
         const {  password, ...safeUser } = user;
         return safeUser;
     }
 
-    async signOut() {
-
-    }
-
     async verifyUser(email: string, password: string) {
-        const userExist = await this.userService.findByEmail(email.toLowerCase());
+        const userExist = await this.userService.findByEmail(email);
         if (!userExist) {
             throw new NotFoundError('user not found')
         }

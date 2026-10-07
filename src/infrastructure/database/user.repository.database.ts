@@ -9,9 +9,9 @@ import { UserType } from "../../modules/users/users.type";
 @Injectable()
 export class UserRepositoryDatabase implements IUserRepository {
     constructor(private prisma: PrismaService) { }
-    
+
     async create(user: User): Promise<User> {
-        const user_exists = await this.prisma.user.findFirst({ 
+        const user_exists = await this.prisma.user.findFirst({
             where: { email: user.email }
         });
 
@@ -19,9 +19,7 @@ export class UserRepositoryDatabase implements IUserRepository {
             throw new BadRequestError(`user with this ${user.email} already exist`)
         }
 
-        
-
-        const newUser =  this.prisma.user.create({
+        const newUser = this.prisma.user.create({
             data: {
                 ...user
             }
@@ -29,9 +27,9 @@ export class UserRepositoryDatabase implements IUserRepository {
 
         return newUser as unknown as User;
     }
-    
+
     async update(id: string, user: User): Promise<User> {
-        const u = await this.prisma.user.findUnique({ where: { id }});
+        const u = await this.prisma.user.findUnique({ where: { id } });
         if (!u || !u.id) {
             throw new NotFoundError(`user with this ${id} is not found`)
         }
@@ -49,7 +47,7 @@ export class UserRepositoryDatabase implements IUserRepository {
 
         return updatedUser as User;
     }
-    
+
     async findOne(id: string): Promise<User> {
         const user = await this.prisma.user.findUnique({ where: { id } });
         if (!user || !user.id) {
@@ -58,7 +56,7 @@ export class UserRepositoryDatabase implements IUserRepository {
 
         return user as unknown as User;
     }
-    
+
     async findByEmail(email: string): Promise<User> {
         const user = await this.prisma.user.findFirst({
             where: { email }
@@ -70,9 +68,9 @@ export class UserRepositoryDatabase implements IUserRepository {
 
         return user as User
     }
-    
+
     async findAll(page: number, limit: number): Promise<{ data: UserType[]; page: number; limit: number; total: number; }> {
-        if(page < 1) throw new BadRequestError('');
+        if (page < 1) throw new BadRequestError('');
 
         const p = page < 1 ? 1 : page;
         const l = limit < 1 ? 10 : limit;
@@ -89,12 +87,12 @@ export class UserRepositoryDatabase implements IUserRepository {
             data: data.map(user => {
                 return user as UserType
             }),
-            page: p, 
+            page: p,
             limit: l,
             total,
         }
     }
-    
+
     async remove(id: string): Promise<{ message: string; }> {
         const user = await this.findOne(id);
         await this.prisma.user.delete({
@@ -104,7 +102,7 @@ export class UserRepositoryDatabase implements IUserRepository {
     }
 
     async changePassword(data: { previous: string; new: string; }, current: User): Promise<{ message: string; }> {
-        const user = await this.prisma.user.findUnique({ where: { id: current.id }});
+        const user = await this.prisma.user.findUnique({ where: { id: current.id } });
         if (!user) {
             throw new NotFoundError('user not found')
         }
@@ -121,7 +119,7 @@ export class UserRepositoryDatabase implements IUserRepository {
             throw new BadRequestError('failed to change your password')
         }
 
-        return { message: 'you successfully changed your password'}
+        return { message: 'you successfully changed your password' }
     }
 
 }

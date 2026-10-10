@@ -22,43 +22,55 @@ model User {
   username  String?   @unique
   password  String
   role      Role      @default(USER)
-  posts     Post[]
+  articles  Article[]
   comments  Comment[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
 
-model Post {
-  id         String     @id @default(cuid())
-  slug       String     @unique
-  title      String
-  content    String
-  images     String[]
-  published  DateTime
-  status     PostStatus @default(PENDING)
-  author     User       @relation(fields: [authorId], references: [id])
-  authorId   String
-  category   Category   @relation(fields: [categoryId], references: [id])
-  categoryId String
-  tags       Tag[]
-  comments   Comment[]
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+model Article {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  content     String
+  images      Media[]
+  isPublished Boolean
+  status      PostStatus @default(PENDING)
+  author      User       @relation(fields: [authorId], references: [id])
+  authorId    String
+  category    Category   @relation(fields: [categoryId], references: [id])
+  categoryId  String
+  tags        Tag[]
+  comments    Comment[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Media {
+  id          String    @id @default(cuid())
+  fileUrl      String
+  filePublicId String
+  version      Int
+  type        MediaType @default(IMAGE)
+  uploaderId  String
+  article     Article?  @relation(fields: [articleId], references: [id])
+  articleId   String?
+  createdAt   DateTime  @default(now())
 }
 
 model Category {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   name      String
   slug      String
-  posts     Post[]
-  createdAt DateTime @default(now())
+  articles  Article[]
+  createdAt DateTime  @default(now())
 }
 
 model Tag {
   id        String   @id @default(cuid())
   name      String
   createdAt DateTime @default(now())
-  post      Post?    @relation(fields: [postId], references: [id])
+  article   Article? @relation(fields: [postId], references: [id])
   postId    String?
 }
 
@@ -66,7 +78,7 @@ model Comment {
   id        String   @id @default(cuid())
   content   String
   likes     Int
-  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  article   Article  @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId    String
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -83,4 +95,10 @@ enum Role {
 enum PostStatus {
   PUBLISHED
   PENDING
+  DRAFT
+}
+
+enum MediaType {
+  IMAGE
+  FILE
 }

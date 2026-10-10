@@ -1,3 +1,3 @@
-import { User } from "./user.entity";
+import { User } from "./user.interface";
 
 export type UserType = Omit<User, 'password'>;

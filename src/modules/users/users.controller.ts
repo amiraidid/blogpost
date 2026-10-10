@@ -4,13 +4,14 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { AuthenticatedGuard } from '../../common/guards/authenticated.guard';
 import { ChangePasswordDto } from './dto/password-change.dto';
 import { currentUser } from '../../common/decorators/current-user.decorator';
-import { User } from './user.entity';
+import type { User } from './user.interface';
 import type { Request } from 'express';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Role } from './role.enum';
 import { UserMapper } from './users.mapper';
 import { skipInterceptor } from '../../common/decorators/skip-interceptor-decorator';
+import { RoleChangeDto } from './dto/role-change.dto';
 
 @Controller('users')
 export class UsersController {
@@ -18,7 +19,7 @@ export class UsersController {
     private readonly usersService: UsersService,
   ) { }
 
-  
+
   @Patch('change-password')
   @UseGuards(AuthenticatedGuard)
   async change(@Body() dto: ChangePasswordDto, @currentUser() current: User, @Req() request: Request) {
@@ -35,10 +36,17 @@ export class UsersController {
     return { message: "Successfully changed Password, Please Make a login again" }
   }
 
+  @Patch('change-role')
+  @UseGuards(AuthenticatedGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  async changeRole(@Body() dto: RoleChangeDto, @currentUser() current: User) {
+    return this.usersService.changeRole(dto, current)
+  }
+
   @Get(':id')
   @UseGuards(AuthenticatedGuard)
   async findOne(@Param('id') id: string, @currentUser() current: User) {
-    const res =  await this.usersService.findOne(id, current);
+    const res = await this.usersService.findOne(id, current);
     return UserMapper.toResponse(res);
   }
 
@@ -53,6 +61,8 @@ export class UsersController {
 
     const { data, page, limit, total } = result;
     return {
+      success: true,
+      message: 'Request successful',
       users: UserMapper.toResponseArry(data),
       page,
       limit,

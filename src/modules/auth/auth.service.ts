@@ -3,8 +3,6 @@ import { UsersService } from "../users/users.service";
 import { CreateUserDto } from "./dto/create-user.dto";
 import * as bcrypt from 'bcrypt'
 import { UserLoginDto } from "./dto/user-login.dto";
-import { NotFoundError } from "../../common/errors/NotFoundError";
-import { UnauthorisedError } from "../../common/errors/UnauthorisedError";
 import { Role } from "../users/role.enum";
 
 @Injectable()
@@ -31,14 +29,10 @@ export class AuthService {
 
     async verifyUser(email: string, password: string) {
         const userExist = await this.userService.findByEmail(email);
-        if (!userExist) {
-            throw new NotFoundError('user not found')
-        }
+        if (!userExist) throw null;
 
         const verifiedPassword = await bcrypt.compare(password, userExist.password);
-        if (!verifiedPassword) {
-            throw new UnauthorisedError('Incorrect creditials, please try again')
-        }
+        if (!verifiedPassword) throw null;
 
         return userExist;
     }

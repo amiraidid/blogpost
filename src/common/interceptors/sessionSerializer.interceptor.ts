@@ -1,6 +1,6 @@
 import { PassportSerializer } from "@nestjs/passport";
 import { UsersService } from "../../modules/users/users.service";
-import { User } from "../../modules/users/user.entity";
+import { User } from "../../modules/users/user.interface";
 import { Injectable } from "@nestjs/common";
 
 @Injectable()

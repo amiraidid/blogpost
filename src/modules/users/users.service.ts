@@ -8,9 +8,9 @@ import { BadRequestError } from '../../common/errors/BadRequestError';
 import { Role } from './role.enum';
 import { ForbiddenError } from '../../common/errors/ForbiddenError';
 import { ChangePasswordDto } from './dto/password-change.dto';
-import * as bcrypt from 'bcrypt'
 import { UserType } from './users.type';
-import { User } from './user.entity';
+import { User } from './user.interface';
+import { RoleChangeDto } from './dto/role-change.dto';
 
 export type UserInput = Omit<UserType, 'id' | 'password' | 'role'>;
 
@@ -23,17 +23,7 @@ export class UsersService {
   ) { }
 
   async create(dto: CreateUserDto) {
-    const uname = `${dto.lastName.toLocaleLowerCase()}_${Math.floor(Math.random() * 9999)}`
-    const data: User = {
-      firstName: dto.firstName,
-      lastName: dto.lastName,
-      email: dto.email,
-      password: dto.password,
-      username: uname
-    } as User;
-
-    const user = await this.userRepo.create(data);
-    return user;
+    return this.userRepo.create(dto as User);
   }
 
   findAll(page: number, limit: number) {
@@ -58,32 +48,20 @@ export class UsersService {
     return user;
   }
 
-  async findByEmail(email: string, current?: UserType) {
-    const user = await this.userRepo.findByEmail(email);
-    if (!user) {
-      throw new NotFoundError('user not found')
-    }
-
-    if (current) {
-      const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
-      if (!hasPermission) {
-        throw new ForbiddenError('Access denied')
-      }
-    }
-
-    return user
+  async findByEmail(email: string, current?: User) {
+    return this.userRepo.findByEmail(email, current)
   }
 
   async update(id: string, dto: UpdateUserDto, current: UserType) {
     const user = await this.findOne(id, current);
     if (!user || !user.id) {
-      throw new NotFoundError(`Not Found a user with that ID ${id} `)
+      throw null
     }
 
     if (current) {
       const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
       if (!hasPermission) {
-        throw new ForbiddenError('Access denied')
+        throw null;
       }
     }
 
@@ -96,44 +74,21 @@ export class UsersService {
     }
 
     if (!data) {
-      throw new BadRequestError('Failed to update this user')
+      throw null;
     }
 
     return this.userRepo.update(user.id, data as any)
   }
 
-  async remove(id: string, current: UserType) {
-    const user = await this.findOne(id, current);
-    if (!user || !user.id) {
-      throw new NotFoundError(`Not Found a user with that ID ${id} `)
-    }
-
-    if (current) {
-      const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
-      if (!hasPermission) {
-        throw new ForbiddenError('Access denied')
-      }
-    }
-
-    return this.userRepo.remove(user.id);
+  async remove(id: string, current: User) {
+    return this.userRepo.remove(id, current);
   }
 
-  async change(dto: ChangePasswordDto, current: UserType) {
-    const user = await this.findOne(current.id!);
-    if (!user || !user.id) {
-      throw new NotFoundError(`user with this ${current.id!} is not found`)
-    }
+  async change(dto: ChangePasswordDto, current: User) {
+    return this.userRepo.changePassword(dto, current)
+  }
 
-    const verifyPassword = await bcrypt.compare(dto.previous, user.password);
-    if (!verifyPassword) {
-      throw new BadRequestError('invalid creditials')
-    }
-
-    const hash = await bcrypt.hash(dto.new, 10);
-    const data = {
-      previous: user.password,
-      new: hash
-    }
-    return await this.userRepo.changePassword(data, current as User)
+  changeRole(dto: RoleChangeDto, current?: User) {
+    return this.userRepo.changeRole(dto, current)
   }
 }

@@ -7,6 +7,5 @@ export class UserLoginDto {
 
     @IsString()
     @IsNotEmpty()
-    @IsStrongPassword()
     password: string;
 }

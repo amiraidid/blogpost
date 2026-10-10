@@ -1,10 +1,13 @@
 import { Injectable } from "@nestjs/common";
-import { User } from "../../modules/users/user.entity";
+import { User } from "../../modules/users/user.interface";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
 import { PrismaService } from "../../prisma/prisma.service";
 import { IUserRepository } from "../../modules/users/users.repository";
-import { UserType } from "../../modules/users/users.type";
+import * as bcrypt from 'bcrypt';
+import { Role } from "../../modules/users/role.enum";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { RoleChangeDto } from "../../modules/users/dto/role-change.dto";
 
 @Injectable()
 export class UserRepositoryDatabase implements IUserRepository {
@@ -19,9 +22,19 @@ export class UserRepositoryDatabase implements IUserRepository {
             throw new BadRequestError(`user with this ${user.email} already exist`)
         }
 
+        let username = `${user.lastName.toLocaleLowerCase()}_${Math.floor(Math.random() * 9999)}`
+        const isTaken = await this.prisma.user.findFirst({
+            where: { username: username }
+        });
+
+        while(isTaken) {
+           username = `${user.lastName.toLocaleLowerCase()}_${Math.floor(Math.random() * 99999)}`
+        }
+
         const newUser = this.prisma.user.create({
             data: {
-                ...user
+                ...user,
+                username: username
             }
         });
 
@@ -57,7 +70,7 @@ export class UserRepositoryDatabase implements IUserRepository {
         return user as unknown as User;
     }
 
-    async findByEmail(email: string): Promise<User> {
+    async findByEmail(email: string, current?: User): Promise<User> {
         const user = await this.prisma.user.findFirst({
             where: { email }
         });
@@ -66,18 +79,27 @@ export class UserRepositoryDatabase implements IUserRepository {
             throw new NotFoundError('user not found')
         }
 
+        if (current) {
+            const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+            if (!hasPermission) {
+                throw new ForbiddenError('Access denied')
+            }
+        }
+
         return user as User
     }
 
     async findAll(page: number, limit: number): Promise<{ data: User[]; page: number; limit: number; total: number; }> {
-        if (page < 1) throw new BadRequestError('');
-
+        
         const p = page < 1 ? 1 : page;
         const l = limit < 1 ? 10 : limit;
+
+        if (l > 100) throw new BadRequestError('Invalid value')
+
         const [data, total] = await this.prisma.$transaction([
             this.prisma.user.findMany({
-                skip: (p - 1) * limit,
-                take: limit,
+                skip: (p - 1) * l,
+                take: l,
                 orderBy: { createdAt: 'desc' }
             }),
             this.prisma.user.count()
@@ -93,33 +115,94 @@ export class UserRepositoryDatabase implements IUserRepository {
         }
     }
 
-    async remove(id: string): Promise<{ message: string; }> {
+    async remove(id: string, current?: User): Promise<{ message: string; }> {
         const user = await this.findOne(id);
+
+        if (current) {
+            const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+            if (!hasPermission) {
+                throw new ForbiddenError('Access denied')
+            }
+        }
+
         await this.prisma.user.delete({
             where: { id: user.id }
         });
+
         return { message: `successfully remove user with this ${id}` }
     }
 
-    async changePassword(data: { previous: string; new: string; }, current: User): Promise<{ message: string; }> {
-        const user = await this.prisma.user.findUnique({ where: { id: current.id } });
+    async changePassword(data: { userId: string, previous_password: string; confirm_previous: string; new_password: string; }, current?: User): Promise<{ message: string; }> {
+        const { userId, previous_password, confirm_previous, new_password } = data;
+        const user = await this.prisma.user.findUnique({ where: { id: userId } });
+        
         if (!user) {
             throw new NotFoundError('user not found')
+        }
+
+        if (current) {
+            const hasPermission = current?.id === user.id || current?.role === Role.ADMIN;
+            if (!hasPermission) {
+                throw new ForbiddenError('Access denied')
+            }
+        }
+
+        if (previous_password !== confirm_previous) {
+            throw new BadRequestError('Failed to confirm your previous password')
+        }
+
+        const verifyPassword = await bcrypt.compare(previous_password, user.password);
+        if (!verifyPassword) {
+            throw new BadRequestError('Invalid creditials')
+        }
+        const salt = await bcrypt.genSalt()
+        const hashedPassword = await bcrypt.hash(new_password, salt);
+        const previous_new_verify = await bcrypt.compare(previous_password, hashedPassword);
+        if (previous_new_verify) {
+            throw new BadRequestError('Please use different password')
         }
 
         const update = await this.prisma.user.update({
             where: { id: user.id },
             data: {
                 ...user,
-                password: data.new
+                password: hashedPassword
             }
         });
 
         if (!update) {
-            throw new BadRequestError('failed to change your password')
+            throw new BadRequestError('Failed to change your password')
         }
 
-        return { message: 'you successfully changed your password' }
+        return { message: 'You successfully changed your password' }
+    }
+
+    async changeRole(data: RoleChangeDto, current?: User): Promise<{ message: string; }> {
+        const user = await this.prisma.user.findUnique({
+            where: { id: data.userId }
+        });
+
+        if (!user || !user.id) {
+            throw new NotFoundError('user not found')
+        }
+
+        if (current && current.role !== Role.ADMIN) {
+            throw new ForbiddenError('Access Denied')
+        }
+
+        const updateRole = await this.prisma.user.update({
+            where: { id: user.id },
+            data: {
+                ...user,
+                role: data.role,
+            }
+        });
+
+        if (!updateRole) {
+            throw new BadRequestError(`Failed to update this user\'s ${user.id} role`);
+        }
+
+        return { message: 'successfully updated' }
     }
 
 }

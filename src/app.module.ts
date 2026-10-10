@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import databaseConfig from './config/database.config';
 import { envValidationsSchema } from './config/validation';
 import { UsersModule } from './modules/users/users.module';
-import { PostsModule } from './modules/posts/posts.module';
+import { ArticleModule } from './modules/articles/articles.module';
 import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule } from './prisma/prisma.module';
 import redisConfig from './config/redis.config';
@@ -11,12 +11,15 @@ import sessionConfig from './config/session.config';
 import { RedisModule } from './infrastructure/services/redis/redis.module';
 import appConfig from './config/app.config';
 import { AuthModule } from './modules/auth/auth.module';
+import { CategoryModule } from './modules/category/category.module';
+import { CommentsModule } from './modules/comments/comments.module';
+import cloudinaryConfig from './config/cloudinary.config';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, databaseConfig, redisConfig, sessionConfig],
+      load: [appConfig, databaseConfig, redisConfig, sessionConfig, cloudinaryConfig],
       validationSchema: envValidationsSchema
     }),
 
@@ -26,8 +29,10 @@ import { AuthModule } from './modules/auth/auth.module';
     PrismaModule,
     AuthModule,
     UsersModule,
-    PostsModule,
+    ArticleModule,
     RedisModule,
+    CategoryModule,
+    CommentsModule,
   ],
   controllers: [],
   providers: [],

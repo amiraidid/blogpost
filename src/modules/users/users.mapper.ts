@@ -1,4 +1,4 @@
-import { User } from "./user.entity";
+import { User } from "./user.interface";
 
 export class UserMapper {
     static toResponse(user: User) {

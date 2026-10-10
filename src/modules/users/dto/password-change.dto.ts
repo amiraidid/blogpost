@@ -1,13 +1,23 @@
 import { IsNotEmpty, IsString, IsStrongPassword } from "class-validator";
 
 export class ChangePasswordDto {
+
     @IsString()
-    @IsStrongPassword()
     @IsNotEmpty()
-    previous: string;
+    userId: string;
 
     @IsString()
     @IsStrongPassword()
     @IsNotEmpty()
-    new: string;
+    previous_password: string;
+
+    @IsString()
+    @IsStrongPassword()
+    @IsNotEmpty()
+    confirm_previous: string;
+
+    @IsString()
+    @IsStrongPassword()
+    @IsNotEmpty()
+    new_password: string;
 }

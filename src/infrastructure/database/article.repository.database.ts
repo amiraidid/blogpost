@@ -37,6 +37,9 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
             if (!author || !author.id) {
                 throw new NotFoundError('author not found')
             }
+
+            const category = await this.prisma.category.findUnique({ where: { id: categoryId } });
+            if (!category || !category.id) throw new NotFoundError(`category not found`)
     
             const slug = generateSlug(title)
             const checkSlug = await this.prisma.article.findUnique({
@@ -52,8 +55,7 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
                     content,
                     slug,
                     authorId: author.id,
-                    categoryId,
-                    // images,
+                    categoryId: category.id,
                     isPublished: false,
                     status: ArticleStatus.DRAFT
                 }

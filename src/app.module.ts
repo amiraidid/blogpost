@@ -13,6 +13,8 @@ import appConfig from './config/app.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { CategoryModule } from './modules/category/category.module';
 import { CommentsModule } from './modules/comments/comments.module';
+import { RepliesModule } from './modules/replies/replies.module';
+import { LikesModule } from './modules/likes/likes.module';
 import cloudinaryConfig from './config/cloudinary.config';
 
 @Module({
@@ -33,6 +35,8 @@ import cloudinaryConfig from './config/cloudinary.config';
     RedisModule,
     CategoryModule,
     CommentsModule,
+    RepliesModule,
+    LikesModule,
   ],
   controllers: [],
   providers: [],

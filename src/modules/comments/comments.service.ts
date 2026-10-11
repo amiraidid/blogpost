@@ -1,26 +1,32 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateCommentDto } from './dto/create-comment.dto';
 import { UpdateCommentDto } from './dto/update-comment.dto';
+import type { ICommentsRepo } from './comments.repository';
+import { ICOMMENT_REPO } from './comments.repository';
+import { User } from '../users/user.interface';
 
 @Injectable()
 export class CommentsService {
-  create(createCommentDto: CreateCommentDto) {
-    return 'This action adds a new comment';
+
+  constructor(@Inject(ICOMMENT_REPO) private readonly commentRepo: ICommentsRepo) {}
+
+  create(dto: CreateCommentDto, current: User) {
+    return this.commentRepo.create(dto, current)
   }
 
-  findAll() {
-    return `This action returns all comments`;
+  findAll(page: number, limit: number) {
+    return this.commentRepo.findAll(page, limit)
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} comment`;
+  findOne(id: string) {
+    return this.commentRepo.findOne(id);
   }
 
-  update(id: number, updateCommentDto: UpdateCommentDto) {
-    return `This action updates a #${id} comment`;
+  update(id: string, dto: UpdateCommentDto, current: User) {
+    return this.commentRepo.update(id, dto, current)
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} comment`;
+  remove(id: string, current: User) {
+    return this.commentRepo.remove(id, current)
   }
 }

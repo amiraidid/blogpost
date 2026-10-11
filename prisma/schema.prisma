@@ -24,6 +24,8 @@ model User {
   role      Role      @default(USER)
   articles  Article[]
   comments  Comment[]
+  likes     Like[]
+  replies   Reply[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -40,50 +42,68 @@ model Article {
   authorId    String
   category    Category   @relation(fields: [categoryId], references: [id])
   categoryId  String
-  tags        Tag[]
+  tags        String[]
   comments    Comment[]
+  likes       Like[]
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
 }
 
 model Media {
-  id          String    @id @default(cuid())
+  id           String    @id @default(cuid())
   fileUrl      String
   filePublicId String
   version      Int
-  type        MediaType @default(IMAGE)
-  uploaderId  String
-  article     Article?  @relation(fields: [articleId], references: [id])
-  articleId   String?
-  createdAt   DateTime  @default(now())
+  type         MediaType @default(IMAGE)
+  uploaderId   String
+  article      Article?  @relation(fields: [articleId], references: [id])
+  articleId    String?
+  createdAt    DateTime  @default(now())
 }
 
 model Category {
   id        String    @id @default(cuid())
-  name      String
-  slug      String
+  name      String    @unique
+  slug      String    @unique
   articles  Article[]
   createdAt DateTime  @default(now())
-}
-
-model Tag {
-  id        String   @id @default(cuid())
-  name      String
-  createdAt DateTime @default(now())
-  article   Article? @relation(fields: [postId], references: [id])
-  postId    String?
 }
 
 model Comment {
   id        String   @id @default(cuid())
   content   String
-  likes     Int
+  likes     Like[]
+  replies   Reply[]
   article   Article  @relation(fields: [postId], references: [id], onDelete: Cascade)
   postId    String
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  articleId String?
+  article   Article? @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  commentId String?
+  comment   Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  replyId   String?
+  reply     Reply?   @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model Reply {
+  id        String   @id @default(cuid())
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  comment   Comment  @relation(fields: [commentId], references: [id])
+  commentId String
+  likes     Like[]
+  createdAt DateTime @default(now())
 }
 
 enum Role {

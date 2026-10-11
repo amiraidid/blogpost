@@ -1,26 +1,32 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
+import { ICATEGORY_REPO } from './category.repository';
+import type { ICategoryRepo } from './category.repository';
+import { } from '../users/user.interface';
 
 @Injectable()
 export class CategoryService {
-  create(createCategoryDto: CreateCategoryDto) {
-    return 'This action adds a new category';
+
+  constructor(@Inject(ICATEGORY_REPO) private readonly categoryRepo: ICategoryRepo) { }
+
+  async create(dto: CreateCategoryDto) {
+    return this.categoryRepo.create(dto);
   }
 
-  findAll() {
-    return `This action returns all category`;
+  async findAll(page: number, limit: number) {
+    return this.categoryRepo.findAll(page, limit)
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} category`;
+  async findOne(id: string) {
+    return this.categoryRepo.findOne(id);
   }
 
-  update(id: number, updateCategoryDto: UpdateCategoryDto) {
-    return `This action updates a #${id} category`;
+  async update(id: string, dto: UpdateCategoryDto) {
+    return this.categoryRepo.update(id, dto)
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} category`;
+  async remove(id: string) {
+    return this.categoryRepo.remove(id)
   }
 }

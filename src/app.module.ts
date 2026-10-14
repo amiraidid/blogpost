@@ -15,6 +15,7 @@ import { CategoryModule } from './modules/category/category.module';
 import { CommentsModule } from './modules/comments/comments.module';
 import { RepliesModule } from './modules/replies/replies.module';
 import { LikesModule } from './modules/likes/likes.module';
+import { TranslationsModule } from './modules/translations/translations.module';
 import cloudinaryConfig from './config/cloudinary.config';
 
 @Module({
@@ -37,6 +38,7 @@ import cloudinaryConfig from './config/cloudinary.config';
     CommentsModule,
     RepliesModule,
     LikesModule,
+    TranslationsModule,
   ],
   controllers: [],
   providers: [],

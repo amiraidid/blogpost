@@ -1,4 +1,4 @@
-import { Controller, Get, Body, Patch, Param, Delete, Query, ParseIntPipe, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Body, Patch, Param, Delete, Query, ParseIntPipe, UseGuards, Req, Put, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { AuthenticatedGuard } from '../../common/guards/authenticated.guard';
@@ -12,6 +12,7 @@ import { Role } from './role.enum';
 import { UserMapper } from './users.mapper';
 import { skipInterceptor } from '../../common/decorators/skip-interceptor-decorator';
 import { RoleChangeDto } from './dto/role-change.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('users')
 export class UsersController {
@@ -81,5 +82,15 @@ export class UsersController {
   @UseGuards(AuthenticatedGuard)
   remove(@Param('id') id: string, @currentUser() current: User) {
     return this.usersService.remove(id, current);
+  }
+
+  @Put(':userId')
+  @UseGuards(AuthenticatedGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async changeProfile(
+    @Param('userId') userId: string,
+    @currentUser() current: User,
+    @UploadedFile() file: Express.Multer.File) {
+    return this.usersService.changeProfile(userId, current, file);
   }
 }

@@ -15,38 +15,76 @@ datasource db {
 }
 
 model User {
-  id        String    @id @default(cuid())
-  firstName String
-  lastName  String
-  email     String    @unique
-  username  String?   @unique
-  password  String
-  role      Role      @default(USER)
-  articles  Article[]
-  comments  Comment[]
-  likes     Like[]
-  replies   Reply[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id          String       @id @default(cuid())
+  firstName   String
+  lastName    String
+  email       String       @unique
+  username    String?      @unique
+  password    String
+  role        Role         @default(USER)
+  articles    Article[]
+  comments    Comment[]
+  likes       Like[]
+  replies     Reply[]
+  profiles    Profile?
+  auditLogs   Audit_Logs[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([email])
+}
+
+model Profile {
+  id           String    @id @default(cuid())
+  fileUrl      String
+  filePublicId String
+  version      Int
+  type         MediaType @default(IMAGE)
+  user         User      @relation(fields: [userId], references: [id])
+  userId       String    @unique
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 }
 
 model Article {
-  id          String     @id @default(cuid())
-  slug        String     @unique
+  id                  String                 @id @default(cuid())
+  slug                String                 @unique
+  title               String
+  content             String
+  images              Media[]
+  isPublished         Boolean
+  status              ArticleStatus          @default(DRAFT)
+  author              User                   @relation(fields: [authorId], references: [id])
+  authorId            String
+  category            Category               @relation(fields: [categoryId], references: [id])
+  categoryId          String
+  tags                String[]
+  articleTranslations Article_Translations[]
+  comments            Comment[]
+  likes               Like[]
+  publishedAt         DateTime               @default(now())
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  @@index([id])
+  @@index([slug])
+}
+
+model Article_Translations {
+  id          String   @id @default(cuid())
+  articleId   String
+  article     Article  @relation(fields: [articleId], references: [id])
+  languageId  String
+  language    Language @relation(fields: [languageId], references: [id])
   title       String
+  slug        String
   content     String
-  images      Media[]
   isPublished Boolean
-  status      PostStatus @default(PENDING)
-  author      User       @relation(fields: [authorId], references: [id])
-  authorId    String
-  category    Category   @relation(fields: [categoryId], references: [id])
-  categoryId  String
-  tags        String[]
-  comments    Comment[]
-  likes       Like[]
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  status      Boolean
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([id])
 }
 
 model Media {
@@ -62,11 +100,35 @@ model Media {
 }
 
 model Category {
-  id        String    @id @default(cuid())
-  name      String    @unique
-  slug      String    @unique
-  articles  Article[]
-  createdAt DateTime  @default(now())
+  id                   String                 @id @default(cuid())
+  name                 String                 @unique
+  slug                 String                 @unique
+  articles             Article[]
+  categoryTranslations CategoryTranslations[]
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+}
+
+model CategoryTranslations {
+  id         String   @id @default(cuid())
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: NoAction)
+  languageId String
+  language   Language @relation(fields: [languageId], references: [id], onDelete: NoAction)
+  name       String
+  slug       String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Language {
+  id                   String                 @id @default(cuid())
+  code                 String                 @unique
+  name                 String
+  direction            LaguageDirection       @default(LTR)
+  isActive             Boolean                @default(false)
+  articleTranslations  Article_Translations[]
+  categoryTranslations CategoryTranslations[]
 }
 
 model Comment {
@@ -80,6 +142,8 @@ model Comment {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([id])
 }
 
 model Like {
@@ -106,19 +170,42 @@ model Reply {
   createdAt DateTime @default(now())
 }
 
+model Audit_Logs {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: NoAction)
+  action     String
+  entityType String
+  entityId   String?
+  details    Json
+  ipAddress  String
+  userAgent  String
+  requestId  String
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([entityType, entityId])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
 enum Role {
   ADMIN
   AUTHOR
   USER
 }
 
-enum PostStatus {
-  PUBLISHED
-  PENDING
+enum ArticleStatus {
   DRAFT
+  PUBLISHED
 }
 
 enum MediaType {
   IMAGE
   FILE
+}
+
+enum LaguageDirection {
+  LTR
+  RTL
 }

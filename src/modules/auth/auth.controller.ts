@@ -1,4 +1,4 @@
-import { Body, Controller, HttpCode, Post, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, HttpCode, Post, Req, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { LocalAuthGuard } from "../../common/guards/passport.guard";
 import { UserLoginDto } from "./dto/user-login.dto";
@@ -6,6 +6,7 @@ import { CreateUserDto } from "./dto/create-user.dto";
 import type { Request } from "express";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { UserMapper } from "../users/users.mapper";
+import { FileInterceptor } from "@nestjs/platform-express";
 
 @Controller('auth')
 export class AuthController {
@@ -13,8 +14,9 @@ export class AuthController {
 
     @Post('create')
     @HttpCode(201)
-    async create(@Body() dto: CreateUserDto) {
-        const res = await this.authService.signUp(dto);
+    @UseInterceptors(FileInterceptor('file'))
+    async create(@Body() dto: CreateUserDto, @UploadedFile() file?: Express.Multer.File) {
+        const res = await this.authService.signUp(dto, file);
         return UserMapper.toResponse(res)
     }
 

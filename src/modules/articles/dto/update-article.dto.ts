@@ -9,12 +9,13 @@ export class UpdateArticleDto {
     @IsOptional()
     content: string;
 
-    @IsOptional()
-    images: any;
-
     @IsArray()
     @IsOptional()
     tags: string[];
+
+    @IsString()
+    @IsOptional()
+    filePublicId: string;
 
     @IsString()
     @IsOptional()

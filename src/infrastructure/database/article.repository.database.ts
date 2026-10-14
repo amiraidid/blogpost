@@ -17,7 +17,7 @@ import { CloudinaryService } from "../services/cloudinary/cloudinary.service";
 
 @Injectable()
 export class ArticleRepositoryDatabase implements IArticleRepository {
-
+// 
     constructor(
         private readonly prisma: PrismaService,
         private readonly cloudinary: CloudinaryService
@@ -82,7 +82,7 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
                 });
             }
     
-            return createdArticle as Article
+            return createdArticle as unknown as Article
         } catch (error) {
             console.error(error);
             throw error
@@ -103,7 +103,7 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
             throw new ForbiddenError('Forbidden Resource')
         }
 
-        return article as Article;
+        return article as unknown as Article;
     }
 
     async findAll(page: number, limit: number): Promise<{ data: Article[]; page: number; limit: number; total: number; }> {
@@ -130,9 +130,9 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
 
     }
 
-    async update(articleId: string, dto: UpdateArticleDto, current: User): Promise<Article> {
+    async update(articleId: string, dto: UpdateArticleDto, current: User, files?: Express.Multer.File[], ): Promise<Article> {
         const article = await this.prisma.article.findUnique({
-            where: { id: articleId }
+            where: { id: articleId },
         });
 
         if (!article || !article.id) {
@@ -142,6 +142,26 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
         const hasPermission = current.id === article.id || current.role === Role.ADMIN;
         if (!hasPermission) {
             throw new ForbiddenError('Forbidden Resource')
+        }
+        
+        if (files) {
+            const removeImageFromCloudinary = await this.cloudinary.deleteFile(dto.filePublicId);
+            if (!removeImageFromCloudinary) {
+                throw new BadRequestError('Failed to delete this image cloudinary')
+            }
+
+            const img = await this.prisma.media.findFirst({ where: { filePublicId: dto.filePublicId } });
+            if (!img || !img.id) {
+                throw new NotFoundError('image not found')
+            }
+
+            const removeImageFromDB = await this.prisma.media.delete({ where: { id: img.id } });
+            if (!removeImageFromDB) {
+                throw new BadRequestError('Failed to delete this image')
+            }
+
+            const uploadFiles = await this.cloudinary.uploadMultipleImages(files)
+            if (!uploadFiles) throw new BadRequestError('Failed to upload files to cloudinary')
         }
 
         const updatedArticle = await this.prisma.article.update({
@@ -159,7 +179,7 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
             throw new BadRequestError(`Failed to update this ${article.title}`);
         }
 
-        return updatedArticle as Article;
+        return updatedArticle as unknown as Article;
     }
 
     async remove(articleId: string, current: User): Promise<{ message: string; }> {
@@ -254,7 +274,7 @@ export class ArticleRepositoryDatabase implements IArticleRepository {
             throw new ForbiddenError('Forbidden Resource')
         }
 
-        if (article.status === ArticleStatus.PENDING || article.status === ArticleStatus.DRAFT) {
+        if (article.status === ArticleStatus.DRAFT) {
             throw new BadRequestError('article is already unpublished')
         }
 

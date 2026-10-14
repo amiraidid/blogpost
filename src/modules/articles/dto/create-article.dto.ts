@@ -10,16 +10,8 @@ export class CreateArticleDto {
     @IsNotEmpty()
     content: string;
 
-    // @IsNotEmpty()
-    // images: any;
-
-    // @IsArray()
-    // @IsNotEmpty()
-    // tags: string[];
-
-    // @IsString()
-    // @IsNotEmpty()
-    // authorId: string;
+    @IsArray()
+    tags: string[];
 
     @IsString()
     @IsNotEmpty() 

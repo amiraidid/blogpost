@@ -9,6 +9,7 @@ import { PassportModule } from '@nestjs/passport';
 import { PrismaModule } from '../../prisma/prisma.module';
 import { SessionSerializer } from '../../common/interceptors/sessionSerializer.interceptor';
 import { AuthModule } from '../auth/auth.module';
+import { CloudinaryModule } from '../../infrastructure/services/cloudinary/cloudinary.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AuthModule } from '../auth/auth.module';
       session: true
     }),
     PrismaModule,
+    CloudinaryModule,
   ],
   controllers: [UsersController],
   providers: [

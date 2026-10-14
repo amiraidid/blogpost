@@ -8,12 +8,17 @@ import * as bcrypt from 'bcrypt';
 import { Role } from "../../modules/users/role.enum";
 import { ForbiddenError } from "../../common/errors/ForbiddenError";
 import { RoleChangeDto } from "../../modules/users/dto/role-change.dto";
+import { CloudinaryService } from "../services/cloudinary/cloudinary.service";
+import { UnauthorisedError } from "../../common/errors/UnauthorisedError";
 
 @Injectable()
 export class UserRepositoryDatabase implements IUserRepository {
-    constructor(private prisma: PrismaService) { }
+    constructor(
+        private prisma: PrismaService,
+        private readonly cloudinary: CloudinaryService
+    ) { }
 
-    async create(user: User): Promise<User> {
+    async create(user: User, file?: Express.Multer.File): Promise<User> {
         const user_exists = await this.prisma.user.findFirst({
             where: { email: user.email }
         });
@@ -30,13 +35,38 @@ export class UserRepositoryDatabase implements IUserRepository {
         while(isTaken) {
            username = `${user.lastName.toLocaleLowerCase()}_${Math.floor(Math.random() * 99999)}`
         }
-
+        
+        
         const newUser = this.prisma.user.create({
             data: {
                 ...user,
                 username: username
             }
         });
+        if (!newUser) {
+            throw new BadRequestError('failed to create this user')
+        }
+        
+        if (file) {
+            const upload = await this.cloudinary.uploadImage(file);
+            if (!upload) {
+                throw new BadRequestError('Failed to upload this file')
+            }
+            
+            const profile = await this.prisma.profile.create({
+                data: {
+                    fileUrl: upload.secure_url,
+                    version: upload.version,
+                    filePublicId: upload.public_id,
+                    userId: (await newUser).id
+    
+                }
+            });
+
+            if (!profile) {
+                throw new BadRequestError('Failed to create this profile')
+            }
+        }
 
         return newUser as unknown as User;
     }
@@ -205,4 +235,48 @@ export class UserRepositoryDatabase implements IUserRepository {
         return { message: 'successfully updated' }
     }
 
+    async changeProfile(userId: string, current: User, file: Express.Multer.File): Promise<{ message: string; }> {
+        const user = await this.prisma.user.findUnique({
+            where: { id: userId },
+            include: { profiles: true }
+        });
+
+        if (!user || !user.id) {
+            throw new NotFoundError('user not foundd')
+        }
+        
+        const hasPermission = current.id === user.id || current.role === Role.ADMIN;
+        if (!hasPermission) {
+            throw new ForbiddenError('Access denied');
+        }
+
+        if (user.profiles) {
+            const public_id = user.profiles.filePublicId;
+            const removeImageFromCloudinary= await this.cloudinary.deleteFile(public_id);
+            if (!removeImageFromCloudinary) throw new BadRequestError('Failed to remove profile image');
+
+            const removedProfileFromDB = await this.prisma.profile.delete({ where: { id: user.profiles.id } });
+            if (!removedProfileFromDB) throw new BadRequestError('Failed to remove profile');
+        }
+
+        const uploadFile = await this.cloudinary.uploadImage(file);
+        if (!uploadFile) {
+            throw new BadRequestError('Failed to add profile image');
+        }
+
+        const profile = await this.prisma.profile.create({
+            data: {
+                fileUrl: uploadFile.secure_url,
+                filePublicId: uploadFile.public_id,
+                version: uploadFile.version,
+                userId: user.id
+            }
+        });
+
+        if(!profile) {
+            throw new BadRequestError('Failed to change your profile')
+        }
+
+        return { message: 'successfully you changed profile' }
+    }
 }

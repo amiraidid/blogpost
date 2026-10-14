@@ -7,6 +7,7 @@ export class UserMapper {
             firstName: user.firstName,
             lastName: user.lastName,
             username: user.username,
+            profile: user.profile,
             email: user.email,
             role: user.role,
         }

@@ -22,8 +22,8 @@ export class UsersService {
     private readonly userRepo: IUserRepository
   ) { }
 
-  async create(dto: CreateUserDto) {
-    return this.userRepo.create(dto as User);
+  async create(dto: CreateUserDto, file?: Express.Multer.File) {
+    return this.userRepo.create(dto as User, file);
   }
 
   findAll(page: number, limit: number) {
@@ -90,5 +90,9 @@ export class UsersService {
 
   changeRole(dto: RoleChangeDto, current?: User) {
     return this.userRepo.changeRole(dto, current)
+  }
+
+  changeProfile(userId: string, current: User, file: Express.Multer.File) {
+    return this.userRepo.changeProfile(userId, current, file)
   }
 }

@@ -45,9 +45,15 @@ export class ArticlesController {
 
   @Patch(':id')
   @UseGuards(AuthenticatedGuard, RolesGuard)
-  @Roles(Role.ADMIN)
-  update(@Param('id') id: string, @Body() dto: UpdateArticleDto, @currentUser() current: User) {
-    return this.articlesService.update(id, dto, current);
+  @Roles(Role.ADMIN, Role.AUTHOR)
+  @UseInterceptors(FilesInterceptor('files', 10))
+  update(
+    @Param('id') id: string, 
+    @Body() dto: UpdateArticleDto, 
+    @currentUser() current: User,
+    @UploadedFiles() files: Express.Multer.File[]
+  ) {
+    return this.articlesService.update(id, dto, current, files);
   }
 
   @Delete(':id')

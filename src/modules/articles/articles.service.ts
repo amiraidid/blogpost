@@ -24,8 +24,8 @@ export class ArticlesService {
     return this.articleRepo.findOne(id, current);
   }
 
-  async update(id: string, dto: UpdateArticleDto, current: User) {
-    return this.articleRepo.update(id, dto, current);
+  async update(id: string, dto: UpdateArticleDto, current: User, files?: Express.Multer.File[]) {
+    return this.articleRepo.update(id, dto, current, files);
   }
 
   async remove(id: string, current: User) {

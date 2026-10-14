@@ -7,6 +7,7 @@ export interface User {
   username: string;
   email: string;
   password: string;
+  profile?: string;
   role: Role;
   createdAt?: Date;
   updatedAt?: Date;

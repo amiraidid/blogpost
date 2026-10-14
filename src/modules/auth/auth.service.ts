@@ -11,14 +11,14 @@ export class AuthService {
         private readonly userService: UsersService,
     ) { }
 
-    async signUp(dto: CreateUserDto) {
+    async signUp(dto: CreateUserDto, file?: Express.Multer.File) {
         const salt = await bcrypt.genSalt();
         const hashedPassword = await bcrypt.hash(dto.password, salt);
 
         return this.userService.create({
             ...dto,
-            password: hashedPassword
-        });
+            password: hashedPassword,
+        }, file);
     }
 
     async signIn(dto: UserLoginDto) {
